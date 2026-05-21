@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from .algorithms.base import StreamClusterer
-from .algorithms.clustream import CluStream
+from .algorithms.denstream import DenStream
 from .data_loader import (
     StreamSignal,
     list_synthetic_dataset_specs,
@@ -116,22 +116,34 @@ def create_default_clusterers(
     adaptive_mode = window_mode == "expanding"
     del real_stream_profile
     if standardized_features:
-        clusterer = CluStream(
-            max_micro_clusters=36 if adaptive_mode else 44,
-            radius_factor=1.24 if adaptive_mode else 1.35,
-            min_radius=0.82 if adaptive_mode else 1.20,
-            tentative_distance=0.0 if adaptive_mode else 2.50,
-            stale_after=90 if adaptive_mode else 140,
-            macro_rebuild_interval=2,
-            emit_micro_labels=False,
+        clusterer = DenStream(
+            epsilon=0.72 if adaptive_mode else 2.25,
+            beta=0.35 if adaptive_mode else 0.40,
+            mu=1.8 if adaptive_mode else 2.5,
+            lambd=0.0015 if adaptive_mode else 0.002,
+            prune_interval=8 if adaptive_mode else 15,
+            radius_tolerance=1.16 if adaptive_mode else 1.18,
+            emit_noise=True,
+            grace_period=2 if adaptive_mode else 3,
+            outlier_radius_tolerance=1.16 if adaptive_mode else 1.22,
+            outlier_promote_weight=1.10 if adaptive_mode else 2.5,
+            outlier_promote_age=1 if adaptive_mode else 2,
+            min_points_before_noise=3 if adaptive_mode else 6,
+            noise_score_threshold=3.40 if adaptive_mode else 3.20,
         )
     else:
-        clusterer = CluStream(
-            max_micro_clusters=32 if adaptive_mode else 44,
-            radius_factor=1.45 if adaptive_mode else 1.45,
-            min_radius=1.25 if adaptive_mode else 1.45,
-            stale_after=120 if adaptive_mode else 150,
-            macro_rebuild_interval=2,
+        clusterer = DenStream(
+            epsilon=1.8 if adaptive_mode else 3.0,
+            beta=0.35 if adaptive_mode else 0.40,
+            mu=2.0 if adaptive_mode else 2.5,
+            lambd=0.002 if adaptive_mode else 0.0025,
+            prune_interval=10 if adaptive_mode else 15,
+            radius_tolerance=1.12 if adaptive_mode else 1.22,
+            emit_noise=True,
+            grace_period=2 if adaptive_mode else 3,
+            outlier_radius_tolerance=1.15 if adaptive_mode else 1.25,
+            outlier_promote_weight=1.05 if adaptive_mode else 2.5,
+            outlier_promote_age=1 if adaptive_mode else 2,
         )
     return [clusterer]
 
@@ -1779,5 +1791,3 @@ def _boundary_mask(length: int, boundaries: list[int], tolerance: int) -> np.nda
         end = min(length, boundary + radius + 1)
         mask[start:end] = True
     return mask
-
-

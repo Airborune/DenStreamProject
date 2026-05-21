@@ -846,5 +846,3 @@ class OnlineExpandingSegmenter:
         self.reference_tail_feature = None
         self.detector = None
         return segment
-
-
